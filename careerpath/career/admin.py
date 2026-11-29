@@ -1,10 +1,39 @@
+import json
+
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import (
     StudentUser, StudentAssessment, AssessmentQuestion, AssessmentResponse,
     CareerPath, CareerRecommendation, AcademicForecast, InDemandCareer,
-    StudentSkillProfile, StudentReport, AssessmentLibraryFile
+    StudentSkillProfile, StudentReport, AssessmentLibraryFile,
+    COURSE_CATEGORY_CHOICES,
 )
+
+
+class AssessmentQuestionAdminForm(forms.ModelForm):
+    career_categories = forms.MultipleChoiceField(
+        choices=COURSE_CATEGORY_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text='Select the career categories in which students should see this question.',
+    )
+
+    class Meta:
+        model = AssessmentQuestion
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            self.initial['career_categories'] = self.instance.get_career_categories()
+
+    def save(self, commit=True):
+        question = super().save(commit=False)
+        question.career_categories = json.dumps(self.cleaned_data.get('career_categories', []))
+        if commit:
+            question.save()
+        return question
 
 @admin.register(StudentUser)
 class StudentUserAdmin(UserAdmin):
@@ -34,6 +63,7 @@ class StudentAssessmentAdmin(admin.ModelAdmin):
 
 @admin.register(AssessmentQuestion)
 class AssessmentQuestionAdmin(admin.ModelAdmin):
+    form = AssessmentQuestionAdminForm
     list_display = ['question_text', 'question_type', 'category', 'order', 'is_active']
     list_filter = ['question_type', 'category', 'is_active']
     search_fields = ['question_text', 'category']

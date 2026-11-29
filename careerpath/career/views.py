@@ -30,7 +30,8 @@ from .forms import (
 from .models import (
     StudentUser, StudentAssessment, AssessmentResponse, AssessmentQuestion,
     CareerRecommendation, AcademicForecast, InDemandCareer, StudentSkillProfile,
-    StudentReport, CareerPath, AssessmentLibraryFile, COURSE_CATEGORY_CHOICES
+    StudentReport, CareerPath, AssessmentLibraryFile, COURSE_CATEGORY_CHOICES,
+    QUESTION_CAREER_CATEGORY_MAP,
 )
 
 LOGO_PATH = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo.png'
@@ -234,7 +235,7 @@ def start_assessment(request):
     )
     next_question = next(
         (question for question in next_question.order_by('?')
-         if assessment.career_category in question.get_career_categories()),
+         if assessment.career_category in get_question_career_categories(question)),
         None,
     )
     
@@ -305,18 +306,26 @@ def start_assessment(request):
 def get_assessment_questions_for_category(career_category):
     return [
         question for question in AssessmentQuestion.objects.filter(is_active=True)
-        if career_category in question.get_career_categories()
+        if career_category in get_question_career_categories(question)
     ]
+
+
+def get_question_career_categories(question):
+    """Return explicit categories, with a compatibility fallback for old data."""
+    categories = question.get_career_categories()
+    if categories:
+        return categories
+    return QUESTION_CAREER_CATEGORY_MAP.get(question.category, [])
 
 
 def get_available_assessment_categories():
     question_categories = {
         category
         for question in AssessmentQuestion.objects.filter(is_active=True)
-        for category in question.get_career_categories()
+        for category in get_question_career_categories(question)
     }
-    available_path_categories = set(CareerPath.objects.values_list('category', flat=True))
-    return question_categories & available_path_categories
+    configured_categories = {value for value, _ in COURSE_CATEGORY_CHOICES}
+    return question_categories & configured_categories
 
 
 @login_required(login_url='login')
