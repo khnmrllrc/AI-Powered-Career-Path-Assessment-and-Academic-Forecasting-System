@@ -14,6 +14,12 @@
                 <div class="card-body p-4">
                     <h5 class="card-title mb-4">Your Assessment Results</h5>
                     <p class="text-muted">Career category: <strong>{{ assessment.get_career_category_display|default:"General" }}</strong></p>
+                    {% if assessment.status == 'completed' %}
+                    <div class="alert alert-success" role="status">
+                        <i class="fas fa-check-circle me-1"></i>
+                        These results are based on your completed answers for {{ assessment.get_career_category_display|default:"the selected category" }}.
+                    </div>
+                    {% endif %}
                     
                     {% if assessment %}
                     <div class="row text-center mb-4">

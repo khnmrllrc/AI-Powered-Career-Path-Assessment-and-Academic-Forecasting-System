@@ -1,0 +1,10 @@
+Information Technology Assessment Guide
+
+Focus: programming logic, data structures, databases, networking, cybersecurity, and problem solving.
+
+Before starting: review one programming concept, identify a technology problem you solved, and answer every assessment question honestly.
+
+Practice prompts:
+1. Explain how you would break a large software problem into smaller tasks.
+2. Describe one way to protect user data in an application.
+
