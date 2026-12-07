@@ -6,6 +6,7 @@ import qrcode
 from io import BytesIO
 import base64
 import json
+import re
 
 COURSE_CATEGORY_CHOICES = [
     ('it', 'Information Technology'),
@@ -22,6 +23,18 @@ COURSE_CATEGORY_CHOICES = [
     ('adtech', 'Agricultural Technology (ADTech)'),
     ('business', 'Business'),
     ('science', 'Science'),
+]
+
+EXAM_LEVEL_CHOICES = [
+    ('beginner', 'Beginner'),
+    ('intermediate', 'Intermediate'),
+    ('advanced', 'Advanced'),
+]
+
+QUESTION_DIFFICULTY_CHOICES = [
+    ('easy', 'Easy'),
+    ('medium', 'Medium'),
+    ('hard', 'Hard'),
 ]
 
 QUESTION_CAREER_CATEGORY_MAP = {
@@ -132,9 +145,19 @@ class AssessmentQuestion(models.Model):
     
     question_text = models.TextField()
     question_type = models.CharField(max_length=20, choices=QUESTION_TYPES)
+    difficulty = models.CharField(
+        max_length=10,
+        choices=QUESTION_DIFFICULTY_CHOICES,
+        default='medium',
+    )
     category = models.CharField(max_length=50)  # Science, IT, Engineering, etc.
     career_categories = models.TextField(default='[]', help_text='JSON list of career categories this question supports')
     options = models.TextField(help_text="JSON list of options")
+    correct_option = models.CharField(max_length=1, blank=True, default='')
+    source_file = models.ForeignKey(
+        'AssessmentLibraryFile', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='questions',
+    )
     order = models.IntegerField()
     is_active = models.BooleanField(default=True)
     
@@ -144,6 +167,17 @@ class AssessmentQuestion(models.Model):
     
     def __str__(self):
         return f"{self.category} - {self.question_text[:50]}"
+
+    def is_section_heading(self):
+        """Identify imported document headings such as 'PowerPoint PART III'."""
+        return bool(re.match(
+            r'^\s*(?:powerpoint\s+)?part\s+[ivxlcdm]+\b',
+            self.question_text or '',
+            flags=re.IGNORECASE,
+        ))
+
+    def get_display_question_text(self):
+        return '' if self.is_section_heading() else self.question_text
     
     def get_options(self):
         try:
@@ -156,17 +190,42 @@ class AssessmentQuestion(models.Model):
 
         for option in self.get_options():
             if isinstance(option, dict):
-                normalized.append({
-                    'text': option.get('text', ''),
-                    'points': option.get('points', {}) if isinstance(option.get('points', {}), dict) else {},
-                })
+                text = option.get('text', '')
+                cleaned_text = self._clean_option_text(text)
+                if cleaned_text:
+                    normalized.append({
+                        'text': cleaned_text,
+                        'points': option.get('points', {}) if isinstance(option.get('points', {}), dict) else {},
+                    })
             else:
+                cleaned_text = self._clean_option_text(option)
+                if not cleaned_text:
+                    continue
                 normalized.append({
-                    'text': str(option),
+                    'text': cleaned_text,
                     'points': {},
                 })
 
         return normalized
+
+    @staticmethod
+    def _clean_option_text(text):
+        """Remove an accidentally imported section heading from an option."""
+        cleaned = str(text or '').strip()
+        cleaned = re.sub(
+            r'\s+part\s+[ivxlcdm]+\b.*$',
+            '',
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r'\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?\s*'
+            r'information\s+technology\s+qualification\s+assessment\s+page\s+\d+.*$',
+            '',
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        return cleaned.strip()
     
     def set_options(self, options):
         self.options = json.dumps(options)
@@ -188,6 +247,7 @@ class AssessmentLibraryFile(models.Model):
     course_category = models.CharField(max_length=50, choices=COURSE_CATEGORY_CHOICES)
     description = models.TextField(blank=True)
     file = models.FileField(upload_to='assessment_library/')
+    answer_key = models.FileField(upload_to='assessment_library/answer_keys/', default='')
     is_active = models.BooleanField(default=True)
     uploaded_by = models.ForeignKey(
         StudentUser,
@@ -220,6 +280,11 @@ class StudentAssessment(models.Model):
     
     student = models.ForeignKey(StudentUser, on_delete=models.CASCADE, related_name='assessments')
     career_category = models.CharField(max_length=50, choices=COURSE_CATEGORY_CHOICES, blank=True, default='')
+    exam_level = models.CharField(
+        max_length=20,
+        choices=EXAM_LEVEL_CHOICES,
+        default='intermediate',
+    )
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_progress')

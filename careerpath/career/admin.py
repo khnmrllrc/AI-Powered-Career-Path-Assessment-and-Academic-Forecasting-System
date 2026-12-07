@@ -55,8 +55,8 @@ class StudentUserAdmin(UserAdmin):
 
 @admin.register(StudentAssessment)
 class StudentAssessmentAdmin(admin.ModelAdmin):
-    list_display = ['student', 'status', 'total_score', 'completed_at']
-    list_filter = ['status', 'completed_at']
+    list_display = ['student', 'career_category', 'exam_level', 'status', 'total_score', 'completed_at']
+    list_filter = ['career_category', 'exam_level', 'status', 'completed_at']
     search_fields = ['student__student_id', 'student__email']
     readonly_fields = ['started_at', 'completed_at']
 
@@ -64,8 +64,8 @@ class StudentAssessmentAdmin(admin.ModelAdmin):
 @admin.register(AssessmentQuestion)
 class AssessmentQuestionAdmin(admin.ModelAdmin):
     form = AssessmentQuestionAdminForm
-    list_display = ['question_text', 'question_type', 'category', 'order', 'is_active']
-    list_filter = ['question_type', 'category', 'is_active']
+    list_display = ['question_text', 'question_type', 'difficulty', 'category', 'order', 'is_active']
+    list_filter = ['question_type', 'difficulty', 'category', 'is_active']
     search_fields = ['question_text', 'category']
     ordering = ['order']
 

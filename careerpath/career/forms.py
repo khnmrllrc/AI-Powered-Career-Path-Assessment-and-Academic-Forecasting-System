@@ -2,7 +2,11 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from .models import StudentUser, AssessmentResponse, CareerPath, AssessmentQuestion, AssessmentLibraryFile, COURSE_CATEGORY_CHOICES
+from .models import (
+    StudentUser, AssessmentResponse, CareerPath, AssessmentQuestion,
+    AssessmentLibraryFile, COURSE_CATEGORY_CHOICES,
+)
+from .assessment_import import parse_assessment_documents
 import json
 
 User = get_user_model()
@@ -180,7 +184,7 @@ class AssessmentQuestionForm(forms.Form):
             widget=forms.RadioSelect(attrs={
                 'class': 'form-check-input'
             }),
-            label=question.question_text,
+            label=question.get_display_question_text(),
             required=True
         )
 
@@ -190,7 +194,6 @@ class AssessmentCategoryForm(forms.Form):
         label='Choose a career category',
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
-
     def __init__(self, available_categories, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['career_category'].choices = [
@@ -199,9 +202,14 @@ class AssessmentCategoryForm(forms.Form):
         ]
 
 
+class CareerPathChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f'{obj.name} — {obj.get_category_display()}'
+
+
 class CareerPathSelectionForm(forms.Form):
     """Form for student to select career path for forecasting"""
-    career_path = forms.ModelChoiceField(
+    career_path = CareerPathChoiceField(
         queryset=CareerPath.objects.all(),
         widget=forms.Select(attrs={
             'class': 'form-control'
@@ -209,6 +217,11 @@ class CareerPathSelectionForm(forms.Form):
         label='Select Career Path',
         required=True
     )
+
+    def __init__(self, queryset=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if queryset is not None:
+            self.fields['career_path'].queryset = queryset
 
 
 class CounselorNotesForm(forms.Form):
@@ -232,9 +245,15 @@ class CounselorNotesForm(forms.Form):
 
 
 class AssessmentLibraryFileForm(forms.ModelForm):
+    answer_key = forms.FileField(
+        label='Answer key PDF',
+        required=True,
+        help_text='Required: numbered answers matching the question PDF, such as 1. B, 1) B, or Question 1: B.',
+    )
+
     class Meta:
         model = AssessmentLibraryFile
-        fields = ['title', 'course_category', 'description', 'file', 'is_active']
+        fields = ['title', 'course_category', 'description', 'file', 'answer_key', 'is_active']
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -247,8 +266,29 @@ class AssessmentLibraryFileForm(forms.ModelForm):
                 'placeholder': 'Short note for counselors or students',
             }),
             'file': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'answer_key': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.pdf'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+    def clean_file(self):
+        uploaded = self.cleaned_data['file']
+        if not uploaded.name.lower().endswith('.pdf'):
+            raise forms.ValidationError('The question file must be a PDF.')
+        return uploaded
+
+    def clean_answer_key(self):
+        uploaded = self.cleaned_data['answer_key']
+        if not uploaded.name.lower().endswith('.pdf'):
+            raise forms.ValidationError('The answer key must be a PDF.')
+        return uploaded
+
+    def clean(self):
+        cleaned_data = super().clean()
+        question_file = cleaned_data.get('file')
+        answer_key = cleaned_data.get('answer_key')
+        if question_file and answer_key:
+            self.parsed_questions = parse_assessment_documents(question_file, answer_key)
+        return cleaned_data
 
 
 class AssessmentTestAdminForm(forms.Form):

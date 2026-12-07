@@ -29,8 +29,8 @@
                     <div class="row text-center mb-4">
                         <div class="col-md-4 mb-3">
                             <div class="border rounded p-3 bg-light">
-                                <h6 class="text-muted">Total Score</h6>
-                                <h3 class="text-primary mb-0">{{ assessment.total_score|floatformat:0 }}</h3>
+                                <h6 class="text-muted">Score</h6>
+                                <h3 class="text-primary mb-0">{{ assessment.total_score|floatformat:0 }}%</h3>
                             </div>
                         </div>
                         <div class="col-md-4 mb-3">
@@ -119,6 +119,15 @@
                             <div class="border rounded p-3 h-100">
                                 <h6 class="mb-2">{{ path.name }}</h6>
                                 <span class="badge bg-secondary mb-2">{{ path.get_category_display }}</span>
+                                {% if path.compatibility_score < 20 %}
+                                <span class="badge bg-danger mb-2">Not Recommended · {{ path.compatibility_score|floatformat:1 }}%</span>
+                                {% elif path.compatibility_score <= 40 %}
+                                <span class="badge bg-warning text-dark mb-2">Potential · {{ path.compatibility_score|floatformat:1 }}%</span>
+                                {% elif forloop.first %}
+                                <span class="badge bg-success mb-2">Recommended Career · {{ path.compatibility_score|floatformat:1 }}%</span>
+                                {% else %}
+                                <span class="badge bg-primary mb-2">Recommended · {{ path.compatibility_score|floatformat:1 }}%</span>
+                                {% endif %}
                                 <p class="text-muted small">{{ path.description }}</p>
                                 <h6 class="small">Required Skills</h6>
                                 {% for skill in path.get_required_skills %}

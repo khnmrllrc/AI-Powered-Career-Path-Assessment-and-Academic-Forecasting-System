@@ -7,7 +7,7 @@
     <div class="row mb-4 align-items-center">
         <div class="col-md-8">
             <h1>Assessment Library</h1>
-            <p class="text-muted mb-0">Upload and organize files for assessment distribution by course category.</p>
+            <p class="text-muted mb-0">Upload a numbered question PDF and its matching numbered answer-key PDF for each course category.</p>
         </div>
         <div class="col-md-4 text-md-end mt-3 mt-md-0">
             <a href="{% url 'counselor_dashboard' %}" class="btn btn-outline-secondary">
@@ -93,6 +93,13 @@
                             {% if library_form.file.errors %}<div class="text-danger small mt-1">{{ library_form.file.errors }}</div>{% endif %}
                         </div>
 
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ library_form.answer_key.id_for_label }}">{{ library_form.answer_key.label }}</label>
+                            {{ library_form.answer_key }}
+                            <div class="form-text">Answers must use the same numbering, for example 1. B.</div>
+                            {% if library_form.answer_key.errors %}<div class="text-danger small mt-1">{{ library_form.answer_key.errors }}</div>{% endif %}
+                        </div>
+
                         <div class="form-check mb-3">
                             {{ library_form.is_active }}
                             <label class="form-check-label" for="{{ library_form.is_active.id_for_label }}">{{ library_form.is_active.label }}</label>
@@ -139,6 +146,12 @@
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-outline-secondary btn-sm">
                                         {% if library_file.is_active %}Archive{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'delete_assessment_library_file' library_file.id %}" onsubmit="return confirm('Delete this assessment file permanently?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-trash me-1"></i>Delete
                                     </button>
                                 </form>
                             </div>

@@ -17,7 +17,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING('Populating Career Paths...'))
             self.populate_career_paths()
 
-            # Populate Assessment Questions
+            # Include built-in personality, skills, and aptitude questions.
             self.stdout.write(self.style.WARNING('Populating Assessment Questions...'))
             self.populate_assessment_questions()
 

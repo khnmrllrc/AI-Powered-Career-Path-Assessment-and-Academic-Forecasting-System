@@ -38,4 +38,5 @@ urlpatterns = [
     path('counselor/student/<int:student_id>/', views.student_report, name='student_report'),
     path('counselor/assessment-tests/', views.assessment_tests_admin, name='assessment_tests_admin'),
     path('counselor/assessment-tests/library/<int:file_id>/toggle/', views.toggle_assessment_library_file_status, name='toggle_assessment_library_file_status'),
+    path('counselor/assessment-tests/library/<int:file_id>/delete/', views.delete_assessment_library_file, name='delete_assessment_library_file'),
 ]

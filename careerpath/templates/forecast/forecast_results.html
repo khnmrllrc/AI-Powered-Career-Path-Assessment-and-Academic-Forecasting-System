@@ -13,9 +13,20 @@
                     <h5 class="mb-0"><i class="fas fa-chart-line"></i> {{ forecast.selected_career_path }} - Academic Forecast</h5>
                 </div>
                 <div class="card-body p-4">
+                    <!-- Career-path-specific compatibility -->
+                    <div class="mb-4">
+                    <h6>Program Readiness</h6>
+                        <div class="progress mb-1" style="height: 30px;">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ compatibility_score }}%;">
+                                <strong>{{ compatibility_score|floatformat:2 }}%</strong>
+                            </div>
+                        </div>
+                        <small class="text-muted">An assessment-based estimate of how your current results align with this selected program.</small>
+                    </div>
+
                     <!-- Predicted Success Rate -->
                     <div class="mb-4">
-                        <h6>Predicted Success Rate</h6>
+                        <h6>Estimated Academic Success</h6>
                         <div class="progress" style="height: 40px;">
                             <div class="progress-bar" role="progressbar" 
                                  style="width: {{ forecast.predicted_success_rate }}%; 
@@ -24,13 +35,13 @@
                             </div>
                         </div>
                         <small class="text-muted">
-                            Based on your skills and assessment results
+                            Based on your skills, aptitude, and assessment results; use this as guidance for planning, not a guarantee of future grades.
                         </small>
                     </div>
 
                     <!-- Recommended Subjects/Courses -->
                     <div class="mb-4">
-                        <h6>Recommended Courses</h6>
+                        <h6>Suggested Subjects and Courses</h6>
                         <div class="list-group">
                             {% for subject in recommended_subjects %}
                             <div class="list-group-item">
@@ -44,7 +55,7 @@
                     {% if improvement_areas %}
                     <div class="alert alert-warning">
                         <h6 class="alert-heading">Areas for Improvement</h6>
-                        <p class="mb-2">Focus on these areas to increase your success rate:</p>
+                        <p class="mb-2">Consider strengthening these areas as you prepare for the program:</p>
                         <ul class="mb-0">
                             {% for area in improvement_areas %}
                             <li>{{ area }}</li>

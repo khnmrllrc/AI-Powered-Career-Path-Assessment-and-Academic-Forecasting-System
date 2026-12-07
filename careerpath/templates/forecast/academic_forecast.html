@@ -12,15 +12,13 @@
                 </div>
                 <div class="card-body p-4">
                     <p class="text-muted mb-4">
-                        Select a career path to get a personalized academic forecast. 
-                        This will predict your success rate and suggest improvement areas.
+                        Select a college program to get a personalized academic forecast. The forecast estimates your current readiness from the assessment for that program, then highlights skills to strengthen and subjects to explore.
                     </p>
-
                     <form method="post">
                         {% csrf_token %}
                         
                         <div class="mb-3">
-                            <label class="form-label"><strong>Select Career Path</strong></label>
+                            <label class="form-label"><strong>Select College Program</strong></label>
                             {{ form.career_path }}
                             {% if form.career_path.errors %}
                             <div class="invalid-feedback d-block">
@@ -43,9 +41,9 @@
                             Our academic forecast uses your assessment results and selected career path to:
                         </p>
                         <ul class="mb-0 mt-2">
-                            <li>Predict your success rate in the chosen program</li>
-                            <li>Identify areas where you need improvement</li>
-                            <li>Recommend specific subjects and courses</li>
+                            <li>Estimate your readiness for the selected college program</li>
+                            <li>Identify skill and aptitude areas to improve</li>
+                            <li>Recommend relevant subjects and courses</li>
                             <li>Provide personalized guidance</li>
                         </ul>
                     </div>

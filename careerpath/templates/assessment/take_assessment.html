@@ -11,13 +11,13 @@
                     <strong>Progress</strong>
                 </div>
                 <div class="card-body">
-                    <p class="mb-3"><strong>Career category:</strong> {{ career_category }}</p>
+                    <p class="mb-2"><strong>Career category:</strong> {{ career_category }}</p>
                     <div class="alert alert-info small" role="note">
                         <i class="fas fa-info-circle me-1"></i>
                         Finish all questions in this category for the most accurate results and recommendations.
                     </div>
                     <div class="progress mb-3" style="height: 25px;">
-                        <div class="progress-bar" style="width: {{ current_question|add:0 }}%">
+                        <div class="progress-bar" style="width: {{ progress_percentage }}%">
                             {{ current_question }}/{{ total_questions }}
                         </div>
                     </div>
@@ -27,34 +27,19 @@
                 </div>
             </div>
 
-            {% if assessment_library_files %}
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-header bg-info text-white">
-                    <strong><i class="fas fa-folder-open me-1"></i> Assessment Materials</strong>
-                </div>
-                <div class="list-group list-group-flush">
-                    {% for library_file in assessment_library_files %}
-                    <a class="list-group-item list-group-item-action" href="{% url 'download_assessment_library_file' library_file.id %}">
-                        <div class="fw-semibold">{{ library_file.title }}</div>
-                        {% if library_file.description %}<small class="text-muted">{{ library_file.description }}</small>{% endif %}
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-
         </div>
 
         <div class="col-md-9">
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body p-5">
-                    <h5 class="card-title mb-4">{{ question.get_question_type_display }} - {{ question.category }}</h5>
+                    <h5 class="card-title mb-4">{{ question.category }}</h5>
                     
                     <form method="post" class="assessment-form">
                         {% csrf_token %}
+                        <input type="hidden" name="question" value="{{ question.id }}">
                         
                         <div class="question-container">
-                            <h6 class="mb-4">{{ question.question_text }}</h6>
+                            <h6 class="mb-4">{{ question.get_display_question_text }}</h6>
                             
                             {% if form.non_field_errors %}
                             <div class="alert alert-danger" role="alert">
@@ -66,7 +51,7 @@
                                 {% for field in form %}
                                     {% if field.name == 'answer' %}
                                         {% for option in field %}
-                                            <div class="form-check mb-3">
+                                            <div class="form-check mb-3" tabindex="0" role="radio">
                                                 {{ option.tag }}
                                                 <label class="form-check-label ms-3">
                                                     {{ option.choice_label }}
@@ -79,10 +64,12 @@
                         </div>
 
                         <div class="mt-4 d-flex justify-content-between">
-                            {% if current_question > 1 %}
-                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
-                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            {% if previous_question %}
+                            <a href="{% url 'start_assessment' %}?question={{ previous_question.id }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Previous Question
                             </a>
+                            {% else %}
+                            <span></span>
                             {% endif %}
                             
                             <button type="submit" class="btn btn-primary">
@@ -122,4 +109,22 @@
         font-weight: bold;
     }
 </style>
+<script>
+    document.querySelectorAll('.options-container .form-check').forEach(function (card) {
+        function selectAnswer() {
+            const radio = card.querySelector('input[type="radio"]');
+            if (!radio) return;
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        card.addEventListener('click', selectAnswer);
+        card.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                selectAnswer();
+            }
+        });
+    });
+</script>
 {% endblock %}

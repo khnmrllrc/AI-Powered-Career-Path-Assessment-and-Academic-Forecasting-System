@@ -8,7 +8,9 @@ from PIL import Image
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.files.storage import default_storage
 
+from .forms import RegisterForm
 from .models import (
     AcademicForecast,
     AssessmentQuestion,
@@ -20,6 +22,22 @@ from .models import (
     StudentSkillProfile,
     StudentUser,
 )
+
+
+class RegistrationPasswordTests(TestCase):
+    def test_password_can_use_registration_name(self):
+        form = RegisterForm(data={
+            'student_id': '21000123456',
+            'first_name': 'Signal',
+            'middle_name': '',
+            'last_name': 'Test',
+            'suffix': '',
+            'email': 'signal-password@example.com',
+            'password1': 'Signal1234',
+            'password2': 'Signal1234',
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 class LoginViewTests(TestCase):
@@ -59,6 +77,48 @@ class LoginViewTests(TestCase):
         user.refresh_from_db()
         self.assertNotEqual(user.password, 'legacy123')
         self.assertTrue(user.check_password('legacy123'))
+
+
+class RandomizedAssessmentQuestionTests(TestCase):
+    def setUp(self):
+        self.student = StudentUser.objects.create_user(
+            username='21000199887',
+            student_id='21000199887',
+            email='random-assessment@example.com',
+            password='TestPass123!',
+        )
+        self.client.force_login(self.student)
+
+    def test_seeded_personality_skill_and_aptitude_questions_are_available(self):
+        response = self.client.get(reverse('start_assessment'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Choose a career category')
+        self.assertContains(response, 'Information Technology')
+
+        seeded_types = set(AssessmentQuestion.objects.filter(
+            question_type__in=['personality', 'skill', 'aptitude'],
+            source_file__isnull=True,
+            is_active=True,
+        ).values_list('question_type', flat=True))
+        self.assertEqual(seeded_types, {'personality', 'skill', 'aptitude'})
+
+    def test_question_sequence_is_stable_within_an_attempt(self):
+        assessment = StudentAssessment.objects.create(
+            student=self.student,
+            career_category='it',
+            exam_level='intermediate',
+            status='in_progress',
+        )
+        first_response = self.client.get(reverse('start_assessment'))
+        first_question_id = first_response.context['question'].id
+
+        second_response = self.client.get(reverse('start_assessment'))
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(second_response.status_code, 200)
+        self.assertEqual(second_response.context['question'].id, first_question_id)
+        self.assertGreater(assessment.pk, 0)
 
 
 class AssessmentHistoryTests(TestCase):
@@ -117,15 +177,6 @@ class AssessmentLibraryTests(TestCase):
             email='student-library@example.com',
             password='TestPass123!',
         )
-        question = AssessmentQuestion(
-            question_text='Which tool do you prefer?',
-            question_type='skill',
-            category='Technical Skills',
-            career_categories='["it"]',
-            order=1,
-        )
-        question.set_options(['Option A', 'Option B'])
-        question.save()
         assessment = StudentAssessment.objects.create(
             student=student,
             career_category='it',
@@ -139,16 +190,43 @@ class AssessmentLibraryTests(TestCase):
             is_active=True,
             uploaded_by=self.staff,
         )
+        question = AssessmentQuestion(
+            question_text='Which tool do you prefer?',
+            question_type='skill',
+            category='Technical Skills',
+            career_categories='["it"]',
+            order=1,
+            source_file=library_file,
+        )
+        question.set_options(['Option A', 'Option B'])
+        question.save()
         self.addCleanup(lambda: library_file.file.delete(save=False))
         self.client.force_login(student)
 
         response = self.client.get(reverse('start_assessment'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'IT Study Guide')
+        self.assertNotContains(response, 'IT Study Guide')
         download = self.client.get(reverse('download_assessment_library_file', args=[library_file.id]))
         self.assertEqual(download.status_code, 200)
         self.assertEqual(b''.join(download.streaming_content), b'study guide')
+
+    def test_staff_can_delete_assessment_library_file_and_storage(self):
+        library_file = AssessmentLibraryFile.objects.create(
+            title='Delete me',
+            course_category='it',
+            file=SimpleUploadedFile('delete-me.txt', b'delete me'),
+            uploaded_by=self.staff,
+        )
+        file_name = library_file.file.name
+
+        response = self.client.post(
+            reverse('delete_assessment_library_file', args=[library_file.id])
+        )
+
+        self.assertRedirects(response, reverse('assessment_tests_admin'))
+        self.assertFalse(AssessmentLibraryFile.objects.filter(id=library_file.id).exists())
+        self.assertFalse(default_storage.exists(file_name))
 
 class PublicAssessmentResultsTests(TestCase):
     def setUp(self):

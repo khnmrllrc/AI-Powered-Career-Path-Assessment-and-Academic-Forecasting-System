@@ -95,7 +95,7 @@
                             </span>
                         </p>
                         {% if assessment.total_score %}
-                        <p class="mb-0"><strong>Score:</strong> {{ assessment.total_score }}</p>
+                        <p class="mb-0"><strong>Score:</strong> {{ assessment.total_score|floatformat:0 }}%</p>
                         {% endif %}
                     {% else %}
                     <p class="text-muted">Assessment not started yet.</p>
@@ -149,7 +149,7 @@
         <div class="col-md-6 mb-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <h6 class="card-title">#{career.rank} - {{ career.title }}</h6>
+                    <h6 class="card-title">#{{ career.rank }} - {{ career.title }}</h6>
                     <p class="card-text small text-muted">{{ career.description|truncatewords:15 }}</p>
                     <p class="mb-0">
                         <small><strong>Job Growth:</strong> {{ career.job_growth }}</small>
