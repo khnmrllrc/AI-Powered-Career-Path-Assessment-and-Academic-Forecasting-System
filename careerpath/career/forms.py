@@ -83,6 +83,11 @@ class RegisterForm(UserCreationForm):
         })
     )
 
+    def _post_clean(self):
+        # Keep model validation, but allow simple passwords for student signup.
+        # UserCreationForm's implementation also runs configured strength validators.
+        super(UserCreationForm, self)._post_clean()
+
     class Meta:
         model = StudentUser
         fields = [
