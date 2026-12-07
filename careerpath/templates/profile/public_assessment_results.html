@@ -82,30 +82,6 @@
                     </section>
                     {% endif %}
 
-                    <section class="mb-4">
-                        <h5 class="mb-3">Assessment Responses</h5>
-                        {% for item in response_details %}
-                        <div class="border rounded p-3 mb-3">
-                            <div class="d-flex justify-content-between gap-3">
-                                <strong>Question {{ item.response.question.order }}</strong>
-                                <span class="badge bg-secondary">{{ item.response.question.get_question_type_display }}</span>
-                            </div>
-                            <p class="mb-2 mt-2">{{ item.response.question.question_text }}</p>
-                            <p class="mb-1"><strong>Your answer:</strong> {{ item.selected_answer }}</p>
-                            {% if item.points_earned %}
-                            <div class="small text-muted">
-                                <strong>Points:</strong>
-                                {% for skill, points in item.points_earned.items %}
-                                <span class="badge bg-light text-dark">{{ skill }}: {{ points }}</span>
-                                {% endfor %}
-                            </div>
-                            {% endif %}
-                        </div>
-                        {% empty %}
-                        <p class="text-muted">No individual responses are available.</p>
-                        {% endfor %}
-                    </section>
-
                     {% if recommendation %}
                     <h5 class="mb-3">Recommended Career Paths</h5>
                     <div class="alert alert-info">

@@ -738,25 +738,9 @@ def public_assessment_results(request, qr_code):
     forecast = AcademicForecast.objects.filter(student=student).first() if assessment else None
     skill_profile = StudentSkillProfile.objects.filter(student=student).first() if assessment else None
 
-    response_details = []
-    if assessment:
-        for response in assessment.responses.select_related('question').order_by('question__order'):
-            options = response.question.get_normalized_options()
-            selected_answer = (
-                options[response.selected_option]['text']
-                if 0 <= response.selected_option < len(options)
-                else 'Answer unavailable'
-            )
-            response_details.append({
-                'response': response,
-                'selected_answer': selected_answer,
-                'points_earned': response.get_points_earned(),
-            })
-
     context = {
         'student': student,
         'assessment': assessment,
-        'response_details': response_details,
         'recommendation': recommendation,
         'career_paths': sort_career_paths_by_compatibility(
             assessment,
