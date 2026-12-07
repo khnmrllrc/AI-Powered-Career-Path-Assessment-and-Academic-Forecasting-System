@@ -870,7 +870,11 @@ def counselor_dashboard(request):
     
     # Get statistics
     total_students = StudentUser.objects.filter(is_superuser=False, is_staff=False).count()
-    completed_assessments = StudentAssessment.objects.filter(status='completed').count()
+    completed_students = StudentAssessment.objects.filter(
+        status='completed',
+        student__is_superuser=False,
+        student__is_staff=False,
+    ).values('student_id').distinct().count()
     flagged_reports = StudentReport.objects.filter(is_flagged=True).count()
     
     # Get recent reports
@@ -878,7 +882,7 @@ def counselor_dashboard(request):
     
     context = {
         'total_students': total_students,
-        'completed_assessments': completed_assessments,
+        'completed_students': completed_students,
         'flagged_reports': flagged_reports,
         'recent_reports': recent_reports,
     }

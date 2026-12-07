@@ -71,10 +71,10 @@
         <div class="col-md-3 mb-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-success text-white">
-                    <i class="fas fa-clipboard-check"></i> Assessments Completed
+                    <i class="fas fa-clipboard-check"></i> Students Completed
                 </div>
                 <div class="card-body">
-                    <h2 class="mb-1">{{ completed_assessments }}</h2>
+                    <h2 class="mb-1">{{ completed_students }}</h2>
                     <p class="text-muted mb-0">Students with finished assessments</p>
                 </div>
             </div>
@@ -100,7 +100,7 @@
                 <div class="card-body">
                     <h2 class="mb-1">
                         {% if total_students > 0 %}
-                            {% widthratio completed_assessments total_students 100 %}%
+                            {% widthratio completed_students total_students 100 %}%
                         {% else %}
                             0%
                         {% endif %}
