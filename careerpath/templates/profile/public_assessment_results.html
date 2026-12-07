@@ -26,29 +26,6 @@
                     </div>
 
                     {% if assessment and assessment.status == 'completed' %}
-                    <div class="row text-center mb-4">
-                        <div class="col-md-4 mb-3">
-                            <div class="border rounded p-3 bg-light">
-                                <h6 class="text-muted">Score</h6>
-                                <h3 class="text-primary mb-0">{{ assessment.total_score|floatformat:0 }}%</h3>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="border rounded p-3 bg-light">
-                                <h6 class="text-muted">Questions Answered</h6>
-                                <h3 class="text-info mb-0">{{ assessment.responses.count }}</h3>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="border rounded p-3 bg-light">
-                                <h6 class="text-muted">Compatibility</h6>
-                                <h3 class="text-success mb-0">
-                                    {% if top_compatibility_score != None %}{{ top_compatibility_score|floatformat:1 }}%{% else %}-{% endif %}
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-
                     <p class="text-muted small">Completed {{ assessment.completed_at|date:"F j, Y" }}</p>
 
                     {% if skills %}

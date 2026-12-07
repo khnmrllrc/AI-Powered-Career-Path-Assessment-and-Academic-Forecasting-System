@@ -738,7 +738,6 @@ def public_assessment_results(request, qr_code):
         responses__isnull=False,
     ).distinct().order_by('-started_at', '-pk')
     assessment = completed_assessments.first()
-    recommendation = CareerRecommendation.objects.filter(student=student).first() if assessment else None
     forecast = AcademicForecast.objects.filter(student=student).first() if assessment else None
     skill_profile = StudentSkillProfile.objects.filter(student=student).first() if assessment else None
 
@@ -781,12 +780,7 @@ def public_assessment_results(request, qr_code):
     context = {
         'student': student,
         'assessment': assessment,
-        'recommendation': recommendation,
         'career_recommendations': career_recommendations,
-        'top_compatibility_score': (
-            career_recommendations[0].compatibility_score
-            if career_recommendations else None
-        ),
         'forecast': forecast,
         'skill_profile': skill_profile,
         'skills': skill_profile.get_skills() if skill_profile else {},
