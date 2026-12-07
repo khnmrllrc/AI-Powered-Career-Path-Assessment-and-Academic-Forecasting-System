@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse, FileResponse, Http404
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.cache import cache_control
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.db.models import Avg, Count, Q, Case, When, IntegerField
@@ -74,6 +75,7 @@ def home(request):
     return render(request, 'home.html')
 
 
+@cache_control(public=True, max_age=86400)
 def aclc_logo(request):
     """Serve the ACLC logo without depending on staticfiles configuration."""
     if not LOGO_PATH.exists():
@@ -317,7 +319,6 @@ def start_assessment(request):
                 }
             )
             
-            messages.success(request, f'Question {next_question.order} saved!')
             return redirect('start_assessment')
     else:
         saved_response = AssessmentResponse.objects.filter(
