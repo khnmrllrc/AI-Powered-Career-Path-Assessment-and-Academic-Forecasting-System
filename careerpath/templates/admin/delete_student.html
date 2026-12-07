@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Student Record{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h1 class="h5 mb-0"><i class="fas fa-triangle-exclamation me-2"></i>Delete Student Record</h1>
+                </div>
+                <div class="card-body p-4">
+                    <p>Are you sure you want to delete the record for <strong>{{ student.get_full_name|default:student.student_id }}</strong> (USN: <strong>{{ student.student_id }}</strong>)?</p>
+                    <p class="text-danger">This permanently deletes the student account and its assessment and report data.</p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>Yes, Delete Student</button>
+                        <a href="{% url 'students_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

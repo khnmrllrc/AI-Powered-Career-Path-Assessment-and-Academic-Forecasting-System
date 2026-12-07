@@ -950,6 +950,29 @@ def students_list(request):
 
 @login_required(login_url='login')
 @never_cache
+def delete_student(request, student_id):
+    """Allow staff to remove a student record after an explicit confirmation."""
+    if not request.user.is_staff:
+        messages.error(request, 'You do not have permission to access this page.')
+        return redirect('dashboard')
+
+    student = get_object_or_404(
+        StudentUser,
+        pk=student_id,
+        is_staff=False,
+        is_superuser=False,
+    )
+    if request.method == 'POST':
+        student_name = student.get_full_name() or student.student_id
+        student.delete()
+        messages.success(request, f'Student record for {student_name} was deleted.')
+        return redirect('students_list')
+
+    return render(request, 'admin/delete_student.html', {'student': student})
+
+
+@login_required(login_url='login')
+@never_cache
 def assessment_tests_admin(request):
     """Staff interface for managing assessment library files."""
     if not request.user.is_staff:
