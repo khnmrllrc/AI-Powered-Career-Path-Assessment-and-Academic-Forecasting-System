@@ -932,17 +932,31 @@ def students_list(request):
         messages.error(request, 'You do not have permission to access this page.')
         return redirect('dashboard')
     
-    students = StudentUser.objects.filter(is_superuser=False, is_staff=False).order_by('-date_joined')
-    
-    # Filter by assessment status
+    students = list(
+        StudentUser.objects.filter(is_superuser=False, is_staff=False)
+        .order_by('-date_joined')
+    )
+    latest_assessments = {}
+    for assessment in StudentAssessment.objects.filter(
+        student_id__in=[student.pk for student in students]
+    ).order_by('-started_at', '-pk'):
+        latest_assessments.setdefault(assessment.student_id, assessment)
+    for student in students:
+        # StudentAssessment is a one-to-many relation; the student's current
+        # status should reflect their most recent attempt.
+        student.assessment = latest_assessments.get(student.pk)
+
     status = request.GET.get('status')
-    if status:
-        if status == 'completed':
-            students = students.filter(assessments__status='completed').distinct()
-        elif status == 'pending':
-            students = students.filter(
-                Q(assessments__status='in_progress') | Q(assessments__isnull=True)
-            )
+    if status == 'completed':
+        students = [
+            student for student in students
+            if student.assessment and student.assessment.status == 'completed'
+        ]
+    elif status == 'pending':
+        students = [
+            student for student in students
+            if not student.assessment or student.assessment.status != 'completed'
+        ]
     
     context = {'students': students}
     return render(request, 'admin/students_list.html', context)

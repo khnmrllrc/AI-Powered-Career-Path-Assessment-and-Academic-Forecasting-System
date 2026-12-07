@@ -61,7 +61,7 @@
                         </div>
                         {% with assessment=student.assessment %}
                             {% if assessment %}
-                                <span class="badge {% if assessment.status == 'completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                <span class="badge {% if assessment.status == 'completed' %}bg-success{% elif assessment.status == 'in_progress' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
                                     {{ assessment.get_status_display }}
                                 </span>
                             {% else %}
@@ -74,7 +74,7 @@
                     <p class="mb-2">
                         <strong>Assessment Score:</strong>
                         {% with assessment=student.assessment %}
-                            {% if assessment and assessment.total_score %}
+                            {% if assessment and assessment.total_score != None %}
                                 {{ assessment.total_score }}
                             {% else %}
                                 -
