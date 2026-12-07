@@ -43,7 +43,7 @@
                             <div class="border rounded p-3 bg-light">
                                 <h6 class="text-muted">Compatibility</h6>
                                 <h3 class="text-success mb-0">
-                                    {% if recommendation %}{{ recommendation.compatibility_score|floatformat:1 }}%{% else %}-{% endif %}
+                                    {% if top_compatibility_score != None %}{{ top_compatibility_score|floatformat:1 }}%{% else %}-{% endif %}
                                 </h3>
                             </div>
                         </div>
@@ -82,19 +82,18 @@
                     </section>
                     {% endif %}
 
-                    {% if recommendation %}
-                    <h5 class="mb-3">Recommended Career Paths</h5>
+                    {% if career_recommendations %}
+                    <h5 class="mb-2">Recommended Careers Across Your Completed Subjects</h5>
                     <div class="alert alert-info">
-                        <p class="mb-2">{{ recommendation.recommendation_text }}</p>
-                        <strong>Compatibility:</strong> {{ recommendation.compatibility_score|floatformat:1 }}%
+                        <p class="mb-0">Career matches from each completed subject are ranked from highest to lowest compatibility. Your strongest match is shown first.</p>
                     </div>
 
                     <div class="row">
-                        {% for path in career_paths %}
+                        {% for path in career_recommendations %}
                         <div class="col-md-6 mb-3">
                             <div class="border rounded p-3 h-100">
                                 <h6 class="mb-2">{{ path.name }}</h6>
-                                <span class="badge bg-secondary mb-2">{{ path.get_category_display }}</span>
+                                <span class="badge bg-secondary mb-2">{{ path.assessment_category_display }}</span>
                                 {% if path.compatibility_score < 20 %}
                                 <span class="badge bg-danger mb-2">Not Recommended · {{ path.compatibility_score|floatformat:1 }}%</span>
                                 {% elif path.compatibility_score <= 40 %}

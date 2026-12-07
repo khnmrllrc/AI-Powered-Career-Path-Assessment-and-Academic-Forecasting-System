@@ -731,20 +731,61 @@ def qr_profile(request):
 def public_assessment_results(request, qr_code):
     """Public QR destination for a student's completed assessment results."""
     student = get_object_or_404(StudentUser, qr_code=qr_code)
-    assessment = StudentAssessment.objects.filter(student=student).order_by('-started_at', '-pk').first()
-    if assessment and assessment.status != 'completed':
-        assessment = None
+    completed_assessments = StudentAssessment.objects.filter(
+        student=student,
+        status='completed',
+        career_category__gt='',
+        responses__isnull=False,
+    ).distinct().order_by('-started_at', '-pk')
+    assessment = completed_assessments.first()
     recommendation = CareerRecommendation.objects.filter(student=student).first() if assessment else None
     forecast = AcademicForecast.objects.filter(student=student).first() if assessment else None
     skill_profile = StudentSkillProfile.objects.filter(student=student).first() if assessment else None
+
+    career_recommendations = []
+    seen_categories = set()
+    for course_assessment in completed_assessments:
+        if course_assessment.career_category in seen_categories:
+            continue
+        seen_categories.add(course_assessment.career_category)
+        skill_scores = get_assessment_skill_scores(
+            course_assessment, course_assessment.career_category
+        )
+        course_paths = list(CareerPath.objects.filter(
+            category=course_assessment.career_category
+        ))
+        for path in course_paths:
+            path.compatibility_score = calculate_career_path_compatibility(
+                course_assessment, path, skill_scores
+            )
+            path.assessment_category_display = course_assessment.get_career_category_display()
+        course_paths.sort(
+            key=lambda path: (
+                path.compatibility_score,
+                path.success_rate,
+                path.name.lower(),
+            ),
+            reverse=True,
+        )
+        career_recommendations.extend(course_paths[:3])
+
+    career_recommendations.sort(
+        key=lambda path: (
+            path.compatibility_score,
+            path.success_rate,
+            path.name.lower(),
+        ),
+        reverse=True,
+    )
 
     context = {
         'student': student,
         'assessment': assessment,
         'recommendation': recommendation,
-        'career_paths': sort_career_paths_by_compatibility(
-            assessment,
-            recommendation.career_paths.all() if recommendation else [],
+        'career_recommendations': career_recommendations,
+        'top_compatibility_score': (
+            career_recommendations[0].compatibility_score
+            if career_recommendations else None
         ),
         'forecast': forecast,
         'skill_profile': skill_profile,
