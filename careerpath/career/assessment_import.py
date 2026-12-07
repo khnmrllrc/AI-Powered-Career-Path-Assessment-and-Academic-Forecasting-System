@@ -123,7 +123,7 @@ def _parse_answers(text):
         line = ' '.join(raw_line.strip().split())
         for match in ANSWER_PATTERN.finditer(line):
             number = int(match.group(1))
-            if number in answers:
-                raise ValidationError(f'Question {number} appears more than once in the answer key.')
-            answers[number] = match.group(2).upper()
+            # Repeated entries can occur in uploaded answer keys. Keep the
+            # first listed answer for that number and continue parsing.
+            answers.setdefault(number, match.group(2).upper())
     return answers
