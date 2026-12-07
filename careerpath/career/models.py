@@ -225,6 +225,15 @@ class AssessmentQuestion(models.Model):
             cleaned,
             flags=re.IGNORECASE,
         )
+        course_labels = '|'.join(
+            re.escape(label) for _, label in COURSE_CATEGORY_CHOICES
+        )
+        cleaned = re.sub(
+            rf'\s+(?:{course_labels})\s+-\s+assessment\s+page\s+\d+.*$',
+            '',
+            cleaned,
+            flags=re.IGNORECASE,
+        )
         return cleaned.strip()
     
     def set_options(self, options):

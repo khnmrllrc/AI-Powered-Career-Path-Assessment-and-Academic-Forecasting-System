@@ -2,6 +2,7 @@ import re
 
 from django.core.exceptions import ValidationError
 from pypdf import PdfReader
+from .models import COURSE_CATEGORY_CHOICES
 
 
 QUESTION_PATTERN = re.compile(r'^(\d+)\.\s+(.+)$')
@@ -14,8 +15,14 @@ ANSWER_PATTERN = re.compile(
 SECTION_HEADING_PATTERN = re.compile(r'^(?:powerpoint\s+)?part\s+[ivxlcdm]+\b', re.IGNORECASE)
 SECTION_MARKER_PATTERN = re.compile(r'\bpart\s+[ivxlcdm]+\b.*$', re.IGNORECASE)
 PAGE_FOOTER_PATTERN = re.compile(
+    r'(?:'
     r'(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)?\s*'
-    r'information\s+technology\s+qualification\s+assessment\s+page\s+\d+.*$',
+    r'information\s+technology\s+qualification\s+assessment\s+page\s+\d+'
+    r'|'
+    + r'(?:'
+    + '|'.join(re.escape(label) for _, label in COURSE_CATEGORY_CHOICES)
+    + r')\s+-\s+assessment\s+page\s+\d+'
+    r').*$',
     re.IGNORECASE,
 )
 
