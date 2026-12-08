@@ -6,8 +6,10 @@
 <div class="container mt-4">
     <h1 class="mb-4">Your Career Recommendations</h1>
 
+    <div class="row">
     {% for result in assessment_results %}
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="col-lg-6 mb-4">
+    <div class="card border-0 shadow-sm h-100">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <span><i class="fas fa-clipboard-check"></i> {{ result.career_category_display }} Career Paths</span>
             {% if result.assessment %}
@@ -60,11 +62,13 @@
             {% endif %}
         </div>
     </div>
-    {% empty %}
-    <div class="alert alert-warning">
-        <p>No career paths are available yet.</p>
     </div>
+    {% empty %}
+    <div class="col-12"><div class="alert alert-warning">
+        <p>No career paths are available yet.</p>
+    </div></div>
     {% endfor %}
+    </div>
 
     {% if related_in_demand %}
     <h4 class="mb-3">Related In-Demand Careers</h4>

@@ -578,6 +578,9 @@ def view_career_recommendations(request):
             'career_paths': career_paths,
         })
 
+    # Put categories with completed assessment results before unassessed ones.
+    assessment_results.sort(key=lambda result: result['assessment'] is None)
+
     related_in_demand = InDemandCareer.objects.filter(
         related_careers__in=all_recommended_paths
     ).distinct()
