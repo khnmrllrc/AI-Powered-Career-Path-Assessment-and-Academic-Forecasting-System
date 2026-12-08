@@ -616,6 +616,22 @@ def academic_forecast(request):
             output_field=IntegerField(),
         )
     ).order_by('category_priority', 'name')
+    assessed_categories = set(
+        StudentAssessment.objects.filter(
+            student=student,
+            status='completed',
+            career_category__gt='',
+            responses__isnull=False,
+        ).values_list('career_category', flat=True).distinct()
+    )
+    unassessed_path_categories = {
+        str(path.pk): {
+            'category': path.category,
+            'label': path.get_category_display(),
+        }
+        for path in available_paths
+        if path.category not in assessed_categories
+    }
 
     if request.method == 'POST':
         form = CareerPathSelectionForm(available_paths, request.POST)
@@ -623,7 +639,15 @@ def academic_forecast(request):
             selected_path = form.cleaned_data['career_path']
             forecast_assessment = get_completed_assessment_for_category(
                 student, selected_path.category
-            ) or latest_assessment
+            )
+            if not forecast_assessment:
+                messages.warning(
+                    request,
+                    f"Take the {selected_path.get_category_display()} assessment first to generate its academic forecast.",
+                )
+                return redirect(
+                    f"{reverse('start_assessment')}?new=1&category={selected_path.category}"
+                )
             compatibility_score = calculate_career_path_compatibility(
                 forecast_assessment,
                 selected_path,
@@ -657,6 +681,7 @@ def academic_forecast(request):
         'form': form,
         'assessment': latest_assessment,
         'assessment_category': latest_assessment.get_career_category_display(),
+        'unassessed_path_categories': unassessed_path_categories,
     }
     return render(request, 'forecast/academic_forecast.html', context)
 
