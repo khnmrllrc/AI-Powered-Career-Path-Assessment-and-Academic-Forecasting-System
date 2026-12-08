@@ -284,8 +284,6 @@ def start_assessment(request):
         messages.success(request, 'Assessment completed!')
         return redirect('assessment_results')
     
-    question_index = available_questions.index(next_question)
-
     if request.method == 'POST':
         if request.POST.get('action') == 'abandon':
             assessment.status = 'abandoned'
@@ -331,11 +329,11 @@ def start_assessment(request):
         )
     
     total_questions = len(get_assessment_questions_for_category(assessment.career_category))
-    answered_count = answered_questions.count()
+    answered_ids = set(answered_questions)
     # Adaptive selection can choose questions from different positions in the
     # randomized pool. Number by the student's answer sequence instead of the
     # question's pool position, so the displayed counter stays consecutive.
-    current_question = len(set(answered_questions) - {next_question.id}) + 1
+    current_question = len(answered_ids - {next_question.id}) + 1
     progress_percentage = round(
         (current_question / total_questions) * 100, 2
     ) if total_questions else 0
@@ -353,7 +351,11 @@ def start_assessment(request):
         'career_category': assessment.get_career_category_display(),
         'analysis_type': next_question.get_question_type_display(),
         'assessment_library_files': assessment_library_files,
-        'previous_question': available_questions[question_index - 1] if question_index > 0 else None,
+        'previous_question': next(
+            (question for question in reversed(available_questions)
+             if question.id in answered_ids and question.id != next_question.id),
+            None,
+        ),
     }
     return render(request, 'assessment/take_assessment.html', context)
 
