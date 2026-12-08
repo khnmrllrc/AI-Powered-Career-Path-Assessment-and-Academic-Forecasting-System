@@ -79,7 +79,11 @@
             `Please take the ${selected.label} assessment first to generate this forecast.`;
         document.getElementById('take-required-assessment').href =
             `{% url 'start_assessment' %}?new=1&category=${encodeURIComponent(selected.category)}`;
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('assessment-required-modal')).show();
+        const modalElement = document.getElementById('assessment-required-modal');
+        // Move it outside the blurred content panel so it stays above the page
+        // and its controls receive clicks reliably.
+        document.body.appendChild(modalElement);
+        bootstrap.Modal.getOrCreateInstance(modalElement, { backdrop: false }).show();
     });
 </script>
 {% endblock %}
