@@ -553,7 +553,7 @@ def view_career_recommendations(request):
     for category, career_paths in paths_by_category.items():
         assessment = latest_by_category.get(category)
         if assessment:
-            skill_scores = get_assessment_skill_scores(assessment)
+            skill_scores = get_assessment_skill_scores(assessment, category)
             for path in career_paths:
                 path.compatibility_score = calculate_career_path_compatibility(
                     assessment, path, skill_scores
@@ -863,14 +863,14 @@ def job_market_matching(request):
     matching_skills = student_skills or {skill: 1 for skill in recommended_skills}
 
     # Match jobs against the student's assessed/recommended skills.
-    all_careers = InDemandCareer.objects.all()
+    # Compare against the configured top 20 opportunities and keep every one
+    # visible, including careers with no exact skill overlap yet.
+    all_careers = InDemandCareer.objects.order_by('rank')[:20]
     matched_careers = []
     
     for career in all_careers:
         match_score = calculate_skill_match(matching_skills, career.required_skills)
         if not student_skills:
-            if match_score == 0:
-                continue
             match_score = round(
                 match_score * (latest_assessment.total_score or 0) / 100,
                 2,
@@ -1174,13 +1174,23 @@ def calculate_assessment_score(assessment):
         )
         return round((correct_count / len(scored_responses)) * 100, 2)
 
-    # Preserve compatibility with older non-aptitude attempts that stored
-    # skill points instead of an explicit correct-answer score.
-    return sum(
-        sum(points.values())
-        for response in responses
-        if isinstance(points := response.get_points_earned(), dict)
-    )
+    # Older self-rating attempts stored skill points (1-5) without a separate
+    # assessment score. Convert their mean rating to a real percentage.
+    ratings = []
+    for response in responses:
+        points = response.get_points_earned()
+        if isinstance(points, dict):
+            for skill, value in points.items():
+                if skill == 'Assessment Score':
+                    continue
+                try:
+                    ratings.append(float(value))
+                except (TypeError, ValueError):
+                    continue
+    if not ratings:
+        return 0
+    normalized_ratings = [min(5.0, max(0.0, rating)) for rating in ratings]
+    return round((sum(normalized_ratings) / (len(normalized_ratings) * 5)) * 100, 2)
 
 
 def get_question_difficulty_weight(question):
@@ -1310,8 +1320,9 @@ def question_matches_career(question, career_category):
 
 
 def get_assessment_skill_scores(assessment, career_category=None):
-    """Aggregate named skill evidence stored for one assessment attempt."""
+    """Average named skill evidence on its original 1-5 rating scale."""
     skill_scores = {}
+    skill_counts = {}
     responses = assessment.responses.select_related('question').all()
     if career_category:
         responses = [
@@ -1323,8 +1334,16 @@ def get_assessment_skill_scores(assessment, career_category=None):
         if isinstance(points, dict):
             for skill, score in points.items():
                 if skill != 'Assessment Score':
-                    skill_scores[skill] = skill_scores.get(skill, 0) + score
-    return skill_scores
+                    try:
+                        numeric_score = float(score)
+                    except (TypeError, ValueError):
+                        continue
+                    skill_scores[skill] = skill_scores.get(skill, 0) + numeric_score
+                    skill_counts[skill] = skill_counts.get(skill, 0) + 1
+    return {
+        skill: round(total / skill_counts[skill], 2)
+        for skill, total in skill_scores.items()
+    }
 
 
 def get_connected_assessment_score(assessment, career_category):
