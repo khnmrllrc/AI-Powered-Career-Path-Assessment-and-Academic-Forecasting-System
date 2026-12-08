@@ -332,8 +332,12 @@ def start_assessment(request):
     
     total_questions = len(get_assessment_questions_for_category(assessment.career_category))
     answered_count = answered_questions.count()
+    # Adaptive selection can choose questions from different positions in the
+    # randomized pool. Number by the student's answer sequence instead of the
+    # question's pool position, so the displayed counter stays consecutive.
+    current_question = len(set(answered_questions) - {next_question.id}) + 1
     progress_percentage = round(
-        ((question_index + 1) / total_questions) * 100, 2
+        (current_question / total_questions) * 100, 2
     ) if total_questions else 0
     assessment_library_files = AssessmentLibraryFile.objects.filter(
         course_category=assessment.career_category,
@@ -343,7 +347,7 @@ def start_assessment(request):
     context = {
         'form': form,
         'question': next_question,
-        'current_question': question_index + 1,
+        'current_question': current_question,
         'total_questions': total_questions,
         'progress_percentage': progress_percentage,
         'career_category': assessment.get_career_category_display(),
