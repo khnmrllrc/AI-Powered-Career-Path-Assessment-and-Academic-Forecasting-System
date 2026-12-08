@@ -334,8 +334,10 @@ def start_assessment(request):
     # randomized pool. Number by the student's answer sequence instead of the
     # question's pool position, so the displayed counter stays consecutive.
     current_question = len(answered_ids - {next_question.id}) + 1
+    # The bar tracks answers completed in this attempt. A fresh retake has no
+    # responses yet, so it starts at zero instead of carrying old progress.
     progress_percentage = round(
-        (current_question / total_questions) * 100, 2
+        (len(answered_ids) / total_questions) * 100, 2
     ) if total_questions else 0
     assessment_library_files = AssessmentLibraryFile.objects.filter(
         course_category=assessment.career_category,
@@ -525,7 +527,7 @@ def assessment_results(request, assessment_id=None):
 
 @login_required(login_url='login')
 def view_career_recommendations(request):
-    """View career recommendations for every completed assessment."""
+    """Show every career path, with results where an assessment exists."""
     student = request.user
     completed_assessments = StudentAssessment.objects.filter(
         student=student,
@@ -533,55 +535,48 @@ def view_career_recommendations(request):
         career_category__gt='',
         responses__isnull=False,
     ).distinct().order_by('-started_at', '-pk')
-    if not completed_assessments.exists():
-        messages.warning(request, 'Complete an assessment before viewing career recommendations.')
-        return redirect('start_assessment')
+    latest_by_category = {}
+    for assessment in completed_assessments:
+        if assessment.career_category in latest_by_category:
+            continue
+        assessment.total_score = calculate_assessment_score(assessment)
+        assessment.save(update_fields=['total_score'])
+        latest_by_category[assessment.career_category] = assessment
+
+    paths_by_category = {}
+    for path in CareerPath.objects.all():
+        paths_by_category.setdefault(path.category, []).append(path)
 
     assessment_results = []
     all_recommended_paths = []
-    seen_categories = set()
-    for assessment in completed_assessments:
-        # Show one recommendation panel per college-program category. Since
-        # attempts are newest-first, this keeps the latest result for a category.
-        if assessment.career_category in seen_categories:
-            continue
-        seen_categories.add(assessment.career_category)
-        assessment.total_score = calculate_assessment_score(assessment)
-        assessment.save(update_fields=['total_score'])
-        skill_scores = get_assessment_skill_scores(assessment)
-        career_paths = rank_recommended_career_paths(
-            CareerPath.objects.filter(category=assessment.career_category),
-            skill_scores,
-        )
-        if not career_paths:
-            continue
-        for path in career_paths:
-            path.compatibility_score = calculate_career_path_compatibility(
-                assessment, path, skill_scores
+    category_labels = dict(COURSE_CATEGORY_CHOICES)
+    for category, career_paths in paths_by_category.items():
+        assessment = latest_by_category.get(category)
+        if assessment:
+            skill_scores = get_assessment_skill_scores(assessment)
+            for path in career_paths:
+                path.compatibility_score = calculate_career_path_compatibility(
+                    assessment, path, skill_scores
+                )
+            career_paths.sort(
+                key=lambda path: (
+                    path.compatibility_score,
+                    path.success_rate,
+                    path.name.lower(),
+                ),
+                reverse=True,
             )
-        # The displayed order must follow the actual compatibility result,
-        # not only the preliminary skill-match ranking.
-        career_paths = sorted(
-            career_paths,
-            key=lambda path: (
-                path.compatibility_score,
-                path.success_rate,
-                path.name.lower(),
-            ),
-            reverse=True,
-        )[:3]
-        all_recommended_paths.extend(career_paths)
+            all_recommended_paths.extend(career_paths)
+        else:
+            for path in career_paths:
+                path.compatibility_score = None
         assessment_results.append({
             'assessment': assessment,
-            'best_career_path': career_paths[0],
+            'career_category': category,
+            'career_category_display': category_labels.get(category, category),
+            'best_career_path': career_paths[0] if assessment and career_paths else None,
             'career_paths': career_paths,
-            'compatibility_score': career_paths[0].compatibility_score,
         })
-
-    assessment_results.sort(
-        key=lambda result: result['assessment'].total_score or 0,
-        reverse=True,
-    )
 
     related_in_demand = InDemandCareer.objects.filter(
         related_careers__in=all_recommended_paths
