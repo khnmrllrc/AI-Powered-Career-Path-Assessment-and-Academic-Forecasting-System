@@ -53,11 +53,68 @@
     </div>
 </div>
 {{ unassessed_path_categories|json_script:"unassessed-path-categories" }}
+<style>
+    #assessment-required-modal .modal-content {
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 1.25rem;
+        box-shadow: 0 24px 70px rgba(21, 49, 83, 0.3), 0 8px 22px rgba(21, 49, 83, 0.14);
+        transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    #assessment-required-modal .modal-content:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 30px 82px rgba(21, 49, 83, 0.34), 0 12px 28px rgba(21, 49, 83, 0.18);
+    }
+
+    #assessment-required-modal .modal-header {
+        padding: 1.25rem 1.5rem;
+        color: #fff;
+        background: linear-gradient(120deg, #153153, #2675bd);
+        border-bottom: 0;
+    }
+
+    #assessment-required-modal .modal-title {
+        font-weight: 700;
+    }
+
+    #assessment-required-modal .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    #assessment-required-modal .modal-body {
+        padding: 1.5rem;
+        color: #34465a;
+        font-size: 1.05rem;
+    }
+
+    #assessment-required-modal .modal-footer {
+        padding: 0 1.5rem 1.5rem;
+        border-top: 0;
+    }
+
+    #assessment-required-modal .btn {
+        border-radius: 0.7rem;
+        transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    #assessment-required-modal .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(21, 49, 83, 0.18);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #assessment-required-modal .modal-content,
+        #assessment-required-modal .btn {
+            transition: none;
+        }
+    }
+</style>
 <div class="modal fade" id="assessment-required-modal" tabindex="-1" aria-labelledby="assessment-required-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="assessment-required-title">Assessment required</h5>
+                <h5 class="modal-title" id="assessment-required-title"><i class="fas fa-clipboard-check me-2"></i>Assessment required</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="assessment-required-message"></div>
