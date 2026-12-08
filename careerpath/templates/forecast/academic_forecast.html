@@ -53,6 +53,21 @@
     </div>
 </div>
 {{ unassessed_path_categories|json_script:"unassessed-path-categories" }}
+<div class="modal fade" id="assessment-required-modal" tabindex="-1" aria-labelledby="assessment-required-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="assessment-required-title">Assessment required</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="assessment-required-message"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a class="btn btn-primary" id="take-required-assessment" href="#">Take Assessment</a>
+            </div>
+        </div>
+    </div>
+</div>
 <script>
     document.getElementById('academic-forecast-form').addEventListener('submit', function (event) {
         const unassessed = JSON.parse(document.getElementById('unassessed-path-categories').textContent);
@@ -60,9 +75,11 @@
         if (!selected) return;
 
         event.preventDefault();
-        if (window.confirm(`Please take the ${selected.label} assessment first to generate this forecast. Go to that assessment now?`)) {
-            window.location.href = `{% url 'start_assessment' %}?new=1&category=${encodeURIComponent(selected.category)}`;
-        }
+        document.getElementById('assessment-required-message').textContent =
+            `Please take the ${selected.label} assessment first to generate this forecast.`;
+        document.getElementById('take-required-assessment').href =
+            `{% url 'start_assessment' %}?new=1&category=${encodeURIComponent(selected.category)}`;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('assessment-required-modal')).show();
     });
 </script>
 {% endblock %}
