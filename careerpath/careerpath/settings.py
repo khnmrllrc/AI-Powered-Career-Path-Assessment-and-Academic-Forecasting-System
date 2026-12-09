@@ -51,6 +51,11 @@ SECURE_SSL_REDIRECT = config(
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
+# Expire sessions after one hour without activity. Refresh the expiry on each
+# request so active users keep their session while idle users are logged out.
+SESSION_COOKIE_AGE = 60 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+
 # Enable HSTS only after confirming HTTPS works correctly
 SECURE_HSTS_SECONDS = config(
     'SECURE_HSTS_SECONDS',

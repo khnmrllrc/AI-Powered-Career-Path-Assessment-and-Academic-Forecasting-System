@@ -1,7 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
-from django.db import transaction
 from .models import (
     StudentUser, AssessmentResponse, CareerPath, AssessmentQuestion,
     AssessmentLibraryFile, COURSE_CATEGORY_CHOICES,
@@ -110,15 +109,12 @@ class RegisterForm(UserCreationForm):
             'placeholder': 'Confirm Password'
         })
 
-    @transaction.atomic
     def clean_student_id(self):
-        student_id = self.cleaned_data.get('student_id')
+        student_id = (self.cleaned_data.get('student_id') or '').strip()
         if student_id:
-            user = User.objects.select_for_update().filter(student_id=student_id).first()
-            if user:
+            if User.objects.filter(student_id__iexact=student_id).exists():
                 raise forms.ValidationError("Student ID already registered.")
-            user = User.objects.select_for_update().filter(username=student_id).first()
-            if user:
+            if User.objects.filter(username__iexact=student_id).exists():
                 raise forms.ValidationError("This Student ID is already in use.")
         return student_id
 
