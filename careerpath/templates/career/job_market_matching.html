@@ -5,7 +5,14 @@
 {% block content %}
 <div class="container mt-4">
     <h1 class="mb-2">Job Market Matching</h1>
-    <p class="text-muted mb-4">See how your assessed skills align with the top 20 in-demand careers, including technology, healthcare, engineering, education, and digital marketing.</p>
+    <p class="text-muted mb-4">Explore the top 20 in-demand careers, including technology, healthcare, engineering, education, and digital marketing. Completed assessment results personalize and rank your matches.</p>
+
+    {% if not has_assessment_results %}
+    <div class="alert alert-info" role="status">
+        The top careers and their required skills are available now. Complete a course assessment to see personalized match suggestions.
+        <a href="{% url 'start_assessment' %}" class="alert-link">Start an assessment</a>.
+    </div>
+    {% endif %}
 
     {% if matched_careers %}
     <div class="row">
@@ -19,7 +26,8 @@
                     <p class="card-text">{{ item.career.description|truncatewords:30 }}</p>
 
                     <div class="mt-3">
-                        <h6>Your Skill Match</h6>
+                        <h6>{% if has_assessment_results %}Your Skill Match{% else %}Personalized Match{% endif %}</h6>
+                        {% if has_assessment_results %}
                         <div class="progress" style="height: 25px;">
                             <div class="progress-bar" 
                                  style="width: {{ item.match_score }}%; 
@@ -27,6 +35,9 @@
                                 {{ item.match_score|floatformat:0 }}%
                             </div>
                         </div>
+                        {% else %}
+                        <p class="text-muted mb-0">Complete an assessment to calculate your match.</p>
+                        {% endif %}
                     </div>
 
                     <div class="row mt-3 text-center">

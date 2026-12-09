@@ -836,55 +836,81 @@ def view_in_demand_careers(request):
 
 @login_required(login_url='login')
 def job_market_matching(request):
-    """Match student skills with in-demand careers"""
+    """Always show top in-demand careers and personalize matches when possible."""
     student = request.user
-    latest_assessment = StudentAssessment.objects.filter(student=student).order_by('-started_at', '-pk').first()
-    if not latest_assessment or latest_assessment.status != 'completed':
-        messages.warning(request, 'Complete an assessment before viewing personalized job matches.')
-        return redirect('start_assessment')
-
-    skill_profile = StudentSkillProfile.objects.filter(student=student).first()
-    recommendation = CareerRecommendation.objects.filter(student=student).first()
-    recommended_paths = recommendation.career_paths.all() if recommendation else CareerPath.objects.filter(
-        category=latest_assessment.career_category
+    latest_assessment = StudentAssessment.objects.filter(
+        student=student,
+        status='completed',
+        responses__isnull=False,
+    ).order_by('-started_at', '-pk').first()
+    student_skills = (
+        get_assessment_skill_scores(latest_assessment)
+        if latest_assessment else {}
     )
-    student_skills = skill_profile.get_skills() if skill_profile else {}
-    recommended_skills = {
-        skill
-        for path in recommended_paths
-        for skill in path.get_required_skills()
-    }
-    generic_skills = {
-        'Communication', 'Leadership', 'Problem Solving', 'Analysis',
-        'Critical Thinking', 'Attention to Detail',
-    }
-    if not student_skills:
-        recommended_skills -= generic_skills
-    matching_skills = student_skills or {skill: 1 for skill in recommended_skills}
+    if latest_assessment:
+        latest_assessment.total_score = calculate_assessment_score(latest_assessment)
+        latest_assessment.save(update_fields=['total_score'])
 
     # Match jobs against the student's assessed/recommended skills.
     # Compare against the configured top 20 opportunities and keep every one
     # visible, including careers with no exact skill overlap yet.
     all_careers = InDemandCareer.objects.order_by('rank')[:20]
     matched_careers = []
-    
+
     for career in all_careers:
-        match_score = calculate_skill_match(matching_skills, career.required_skills)
-        if not student_skills:
+        required_skills = career.get_required_skills()
+        matched_skills = []
+        if student_skills and required_skills:
+            normalized_scores = {
+                str(skill).strip().lower(): min(5.0, max(0.0, float(score)))
+                for skill, score in student_skills.items()
+            }
+            matched_skills = [
+                skill for skill in required_skills
+                if normalized_scores.get(str(skill).strip().lower(), 0) > 0
+            ]
             match_score = round(
-                match_score * (latest_assessment.total_score or 0) / 100,
+                sum(
+                    normalized_scores.get(str(skill).strip().lower(), 0)
+                    for skill in required_skills
+                ) / (len(required_skills) * 5) * 100,
                 2,
             )
+        elif latest_assessment:
+            # Imported tests may only have an answer key. Use related paths
+            # from the assessed category when no named skill ratings exist.
+            related_paths = [
+                path for path in career.related_careers.all()
+                if path.category == latest_assessment.career_category
+            ]
+            match_score = max((
+                calculate_career_path_compatibility(
+                    latest_assessment,
+                    path,
+                    get_assessment_skill_scores(latest_assessment, path.category),
+                )
+                for path in related_paths
+            ), default=0)
+        else:
+            match_score = 0
+
         matched_careers.append({
             'career': career,
             'match_score': match_score,
-            'required_skills': career.get_required_skills(),
+            'required_skills': required_skills,
+            'matched_skills': matched_skills,
         })
-    
+
     # Sort by match score
-    matched_careers.sort(key=lambda x: x['match_score'], reverse=True)
-    
-    context = {'matched_careers': matched_careers}
+    matched_careers.sort(
+        key=lambda item: (item['match_score'], -item['career'].rank),
+        reverse=True,
+    )
+
+    context = {
+        'matched_careers': matched_careers,
+        'has_assessment_results': latest_assessment is not None,
+    }
     return render(request, 'career/job_market_matching.html', context)
 
 
