@@ -7,6 +7,8 @@ from io import BytesIO
 import base64
 import json
 import re
+from pathlib import Path
+from PIL import Image, ImageDraw
 
 COURSE_CATEGORY_CHOICES = [
     ('it', 'Information Technology'),
@@ -84,13 +86,36 @@ class StudentUser(AbstractUser):
 
         qr = qrcode.QRCode(
             version=None,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            # High correction capacity helps scanners read the code with its
+            # centered brand mark over the modules.
+            error_correction=qrcode.constants.ERROR_CORRECT_H,
             box_size=12,
             border=4,
         )
         qr.add_data(target_url or f"/student/{self.qr_code}/results/")
         qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
+        img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+
+        # Embed the logo in the PNG itself so the QR profile has no separate
+        # browser/static-file request that could fail to load.
+        logo_path = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo.png'
+        if logo_path.is_file():
+            with Image.open(logo_path) as source_logo:
+                logo = source_logo.convert('RGBA')
+
+            logo_size = max(1, int(img.width * 0.18))
+            logo.thumbnail((logo_size, logo_size), Image.Resampling.LANCZOS)
+            padding = max(4, int(logo_size * 0.12))
+            badge_size = logo_size + padding * 2
+            badge = Image.new('RGB', (badge_size, badge_size), 'white')
+            draw = ImageDraw.Draw(badge)
+            draw.rounded_rectangle(
+                (0, 0, badge_size - 1, badge_size - 1),
+                radius=max(2, padding // 2),
+                fill='white',
+            )
+            badge.paste(logo, ((badge_size - logo.width) // 2, (badge_size - logo.height) // 2), logo)
+            img.paste(badge, ((img.width - badge_size) // 2, (img.height - badge_size) // 2))
         
         # Convert to base64
         buffer = BytesIO()
