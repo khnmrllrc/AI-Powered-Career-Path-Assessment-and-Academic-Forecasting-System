@@ -4,7 +4,7 @@ from . import views
 urlpatterns = [
     # Authentication
     path('', views.home, name='home'),
-    path('branding/aclc-logo/', views.aclc_logo, name='aclc_logo'),
+    path('branding/aclc-logo-v2/', views.aclc_logo, name='aclc_logo'),
     path('login/', views.login_view, name='login'),
     path('register/', views.register_view, name='register'),
     path('logout/', views.logout_view, name='logout'),
