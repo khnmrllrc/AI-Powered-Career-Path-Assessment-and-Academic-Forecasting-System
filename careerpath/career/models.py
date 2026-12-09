@@ -98,7 +98,7 @@ class StudentUser(AbstractUser):
 
         # Embed the logo in the PNG itself so the QR profile has no separate
         # browser/static-file request that could fail to load.
-        logo_path = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo.png'
+        logo_path = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo-header.webp'
         if logo_path.is_file():
             with Image.open(logo_path) as source_logo:
                 logo = source_logo.convert('RGBA')
