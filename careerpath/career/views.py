@@ -4,12 +4,12 @@ from django.urls import reverse
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse, FileResponse, Http404
+from django.http import FileResponse, Http404
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.cache import cache_control
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
-from django.db.models import Avg, Count, Q, Case, When, IntegerField
+from django.db.models import Q, Case, When, IntegerField
 from datetime import datetime
 import json
 import socket

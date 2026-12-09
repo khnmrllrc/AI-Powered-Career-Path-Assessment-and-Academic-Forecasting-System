@@ -31,7 +31,7 @@ repository requirements:
 ```bash
 mkvirtualenv --python=/usr/bin/python3.11 career-system-venv
 cd ~/career-system
-pip install -r requirements.txt
+pip install -r careerpath/requirements.txt
 ```
 
 If Python 3.11 is not available for your account, choose a Python version

@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 from .models import (
-    StudentUser, AssessmentResponse, CareerPath, AssessmentQuestion,
+    StudentUser, CareerPath, AssessmentQuestion,
     AssessmentLibraryFile, COURSE_CATEGORY_CHOICES,
 )
 from .assessment_import import parse_assessment_documents

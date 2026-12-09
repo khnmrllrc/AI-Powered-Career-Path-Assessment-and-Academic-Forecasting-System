@@ -80,10 +80,10 @@ source ../venv/bin/activate
 3. **Install dependencies:**
 ```bash
 # Windows
-pip install -r ..\requirements.txt
+pip install -r requirements.txt
 
 # Linux/Mac
-pip install -r ../requirements.txt
+pip install -r requirements.txt
 ```
 
 For local development, the application uses an intentionally insecure fallback
