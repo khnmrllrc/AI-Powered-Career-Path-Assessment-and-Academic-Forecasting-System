@@ -36,7 +36,7 @@ from .models import (
     QUESTION_CAREER_CATEGORY_MAP,
 )
 
-LOGO_PATH = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo-header.webp'
+LOGO_PATH = Path(__file__).resolve().parent / 'static' / 'career' / 'aclc-logo-header.png'
 
 
 def get_lan_ip_address():
@@ -80,7 +80,7 @@ def aclc_logo(request):
     """Serve the compact ACLC logo without depending on staticfiles setup."""
     if not LOGO_PATH.exists():
         raise Http404('Logo file not found.')
-    return FileResponse(LOGO_PATH.open('rb'), content_type='image/webp')
+    return FileResponse(LOGO_PATH.open('rb'), content_type='image/png')
 
 from django.contrib.auth import logout as auth_logout
 
